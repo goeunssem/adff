@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>랜덤 자리 배치기</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;800&display=swap');
+        
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background-color: #f0f4f8;
+        }
+
+        .seat {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .shuffling {
+            animation: shuffle-anim 0.1s infinite;
+        }
+
+        @keyframes shuffle-anim {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(1px, -1px); }
+            50% { transform: translate(-1px, 1px); }
+            75% { transform: translate(1px, 1px); }
+            100% { transform: translate(-1px, -1px); }
+        }
+
+        .desk-gradient {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .student-seat {
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e2e8f0;
+        }
+
+        .highlight-new {
+            animation: pop-in 0.5s ease-out forwards;
+            background: #ebf4ff;
+            border-color: #bee3f8;
+            color: #2b6cb0;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-10 px-4">
+
+    <!-- Header Section -->
+    <div class="text-center mb-10">
+        <h1 class="text-4xl font-extrabold text-gray-800 mb-2">Classroom Seating</h1>
+        <p class="text-gray-500">우리 반 학생 25명의 무작위 자리 배치</p>
+    </div>
+
+    <!-- Teacher's Area -->
+    <div class="w-full max-w-2xl mb-12">
+        <div class="desk-gradient h-12 w-48 mx-auto rounded-b-2xl shadow-lg flex items-center justify-center text-white font-bold text-sm tracking-widest">
+            교탁 (FRONT)
+        </div>
+    </div>
+
+    <!-- Seating Grid -->
+    <div id="seating-grid" class="grid grid-cols-5 gap-3 md:gap-6 w-full max-w-4xl mb-12">
+        <!-- Seats will be generated here -->
+    </div>
+
+    <!-- Action Button -->
+    <div class="fixed bottom-10">
+        <button id="shuffle-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-10 rounded-full shadow-2xl transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            자리 배치 시작
+        </button>
+    </div>
+
+    <script>
+        const grid = document.getElementById('seating-grid');
+        const shuffleBtn = document.getElementById('shuffle-btn');
+        const totalStudents = 25;
+        let isShuffling = false;
+
+        // Initialize empty seats
+        function initGrid() {
+            grid.innerHTML = '';
+            for (let i = 1; i <= totalStudents; i++) {
+                const seat = document.createElement('div');
+                seat.className = 'student-seat h-16 md:h-24 rounded-xl flex items-center justify-center text-xl md:text-2xl font-bold text-gray-300';
+                seat.textContent = '?';
+                grid.appendChild(seat);
+            }
+        }
+
+        // Shuffle logic
+        function getShuffledNumbers() {
+            const numbers = Array.from({ length: totalStudents }, (_, i) => i + 1);
+            for (let i = numbers.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
+            }
+            return numbers;
+        }
+
+        async function startShuffle() {
+            if (isShuffling) return;
+            isShuffling = true;
+            shuffleBtn.disabled = true;
+            shuffleBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            const seats = document.querySelectorAll('.student-seat');
+            
+            // Phase 1: Rapid shuffling animation
+            let shuffleCount = 0;
+            const maxShuffle = 20;
+            
+            const shuffleInterval = setInterval(() => {
+                const randomNums = getShuffledNumbers();
+                seats.forEach((seat, idx) => {
+                    seat.textContent = randomNums[idx];
+                    seat.classList.add('shuffling');
+                    seat.classList.remove('highlight-new');
+                    seat.style.color = '#cbd5e0';
+                });
+                shuffleCount++;
+                
+                if (shuffleCount >= maxShuffle) {
+                    clearInterval(shuffleInterval);
+                    finalizePositions();
+                }
+            }, 80);
+        }
+
+        function finalizePositions() {
+            const seats = document.querySelectorAll('.student-seat');
+            const finalNumbers = getShuffledNumbers();
+
+            seats.forEach((seat, idx) => {
+                // Delay each seat revealing slightly for a better effect
+                setTimeout(() => {
+                    seat.classList.remove('shuffling');
+                    seat.textContent = finalNumbers[idx];
+                    seat.classList.add('highlight-new');
+                    
+                    if (idx === totalStudents - 1) {
+                        isShuffling = false;
+                        shuffleBtn.disabled = false;
+                        shuffleBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                }, idx * 30);
+            });
+        }
+
+        shuffleBtn.addEventListener('click', startShuffle);
+
+        // Initial setup
+        window.onload = initGrid;
+    </script>
+</body>
+</html>
